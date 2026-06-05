@@ -1,8 +1,7 @@
 from __future__ import annotations
-
-import json
 import uuid
-from datetime import datetime
+from collections import defaultdict
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -15,9 +14,8 @@ SCOPE = ["https://www.googleapis.com/auth/spreadsheets"]
 
 
 class SheetsRepository:
-    def __init__(self, spreadsheet_id: str, service_account_json: str) -> None:
-        info = json.loads(service_account_json)
-        creds = Credentials.from_service_account_info(info, scopes=SCOPE)
+    def __init__(self, spreadsheet_id: str, service_account_info: dict[str, Any]) -> None:
+        creds = Credentials.from_service_account_info(service_account_info, scopes=SCOPE)
         client = gspread.authorize(creds)
         self._sheet = client.open_by_key(spreadsheet_id)
         self.users = self._sheet.worksheet("users")
@@ -136,3 +134,33 @@ class SheetsRepository:
         if rows:
             self.transactions.append_rows(rows)
 
+    def get_category_totals(self, user_id: int, start_date: date | None = None, end_date: date | None = None) -> dict[str, Decimal]:
+        totals: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+        values = self.transactions.get_all_values()
+        for row in values[1:]:
+            if len(row) < 7:
+                continue
+            if int(row[1]) != user_id:
+                continue
+            try:
+                tx_date = datetime.fromisoformat(row[2]).date()
+            except Exception:
+                continue
+            if start_date and tx_date < start_date:
+                continue
+            if end_date and tx_date > end_date:
+                continue
+            tx_type = row[3].strip().lower()
+            amount_str = row[4].strip()
+            category = row[6].strip()
+            if not amount_str or not category:
+                continue
+            try:
+                amount = Decimal(amount_str)
+            except Exception:
+                continue
+            if tx_type == "income":
+                totals[category] += amount
+            else:
+                totals[category] -= amount
+        return dict(totals)

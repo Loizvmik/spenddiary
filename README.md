@@ -6,7 +6,7 @@ Telegram bot for expense/income tracking with:
 - Transaction extraction/classification via OpenRouter
 - Storage in Google Sheets
 
-`Code.gs` remains in this repo as legacy/reference and is not used by the Python runtime.
+Legacy Apps Script runtime was removed. The bot runs as a Python service.
 
 ## Stack
 
@@ -26,12 +26,14 @@ TELEGRAM_BOT_TOKEN=
 GROQ_API_KEY=
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=
-GOOGLE_SERVICE_ACCOUNT_JSON=
+GOOGLE_SERVICE_ACCOUNT_FILE=/opt/spenddiary/sa.json
+# GOOGLE_SERVICE_ACCOUNT_JSON=
 GOOGLE_SPREADSHEET_ID=
 TZ=Europe/Moscow
 ```
 
-`GOOGLE_SERVICE_ACCOUNT_JSON` must contain full JSON credentials as a single-line JSON string.
+Preferred: `GOOGLE_SERVICE_ACCOUNT_FILE` points to a JSON file with service account credentials.
+Fallback: `GOOGLE_SERVICE_ACCOUNT_JSON` can still be used as a one-line JSON string.
 
 ## Google Sheets Layout
 
@@ -80,3 +82,17 @@ Input:
 pytest
 ```
 
+## Deploy
+
+Pushes to `main` are tested and deployed by GitHub Actions.
+
+Required repository secrets:
+
+```text
+DEPLOY_HOST=31.76.44.8
+DEPLOY_USER=root
+DEPLOY_PATH=/opt/spenddiary
+DEPLOY_SSH_KEY=<private key for ~/.ssh/spenddiary_github_actions>
+```
+
+The server keeps runtime secrets in `/opt/spenddiary/.env`; CI excludes `.env`, virtualenvs, git metadata, and caches during upload.
